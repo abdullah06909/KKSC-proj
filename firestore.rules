@@ -1,0 +1,84 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: students
+// Document ID: auto-generated
+// Fields:
+//   - name: string (required)
+//   - class: string (required)
+//   - section: string (required)
+//   - rollNumber: string (required)
+//   - accountNumber: string (required, unique)
+//   - savingsBalance: number (required)
+//   - currentBalance: number (required)
+//   - createdAt: timestamp (required)
+//
+// Collection: transactions
+// Document ID: auto-generated
+// Fields:
+//   - studentId: string (required)
+//   - type: string (required, 'deposit' | 'withdraw')
+//   - accountType: string (required, 'savings' | 'current')
+//   - amount: number (required, positive)
+//   - date: timestamp (required)
+//   - remainingBalance: number (required)
+//   - description: string (optional)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Only allow access to documents owned by the user
+    function isOwner(resource) {
+      return resource.data.userId == request.auth.uid;
+    }
+    function isOwnerCreate() {
+      return request.resource.data.userId == request.auth.uid;
+    }
+
+    function isValidStudent(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.section is string && data.section.size() > 0 &&
+             data.rollNumber is string && data.rollNumber.size() > 0 &&
+             data.accountNumber is string && data.accountNumber.size() > 0 &&
+             data.createdAt is timestamp &&
+             (!('class' in data) || (data.class is string && data.class.size() > 0)) &&
+             (!('savingsBalance' in data) || data.savingsBalance is number) &&
+             (!('currentBalance' in data) || data.currentBalance is number) &&
+             (!('dailyWithdrawLimit' in data) || (data.dailyWithdrawLimit is number && data.dailyWithdrawLimit >= 0));
+    }
+
+    function hasAllStudentFields(data) {
+      return data.keys().hasAll(['name', 'class', 'section', 'rollNumber', 'accountNumber', 'savingsBalance', 'currentBalance', 'dailyWithdrawLimit', 'createdAt']);
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll(['studentId', 'type', 'accountType', 'amount', 'date', 'remainingBalance']) &&
+             data.studentId is string &&
+             data.type in ['deposit', 'withdraw'] &&
+             data.accountType in ['savings', 'current'] &&
+             data.amount is number && data.amount > 0 &&
+             data.remainingBalance is number &&
+             data.date is timestamp &&
+             (!('description' in data) || (data.description is string && data.description.size() < 500));
+    }
+
+    match /students/{studentId} {
+      allow read, update, delete: if isAuthenticated() && isOwner(resource);
+      allow create: if isAuthenticated() && isOwnerCreate() && isValidStudent(request.resource.data) && hasAllStudentFields(request.resource.data);
+    }
+
+    match /transactions/{transactionId} {
+      allow read, update, delete: if isAuthenticated() && isOwner(resource);
+      allow create: if isAuthenticated() && isOwnerCreate() && isValidTransaction(request.resource.data);
+    }
+  }
+}

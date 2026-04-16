@@ -1,0 +1,46 @@
+{
+  "entities": {
+    "Student": {
+      "title": "Student",
+      "description": "A student account with balance and identification details.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Full name of the student" },
+        "class": { "type": "string", "description": "Class name (e.g., 9th, 10th)" },
+        "section": { "type": "string", "description": "Class section" },
+        "rollNumber": { "type": "string", "description": "Roll number" },
+        "accountNumber": { "type": "string", "description": "Unique account number" },
+        "savingsBalance": { "type": "number", "description": "Savings account balance" },
+        "currentBalance": { "type": "number", "description": "Current account balance" },
+        "dailyWithdrawLimit": { "type": "number", "description": "Maximum amount allowed to withdraw per day" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Account creation date" }
+      },
+      "required": ["name", "class", "section", "rollNumber", "accountNumber", "savingsBalance", "currentBalance", "dailyWithdrawLimit", "createdAt"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "A record of money in or out of a student account.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string", "description": "Reference to the student document ID" },
+        "type": { "type": "string", "enum": ["deposit", "withdraw"], "description": "Type of transaction" },
+        "accountType": { "type": "string", "enum": ["savings", "current"], "description": "Account type" },
+        "amount": { "type": "number", "description": "Amount of money" },
+        "date": { "type": "string", "format": "date-time", "description": "Transaction date" },
+        "remainingBalance": { "type": "number", "description": "Balance after this transaction" },
+        "description": { "type": "string", "description": "Optional note" }
+      },
+      "required": ["studentId", "type", "accountType", "amount", "date", "remainingBalance"]
+    }
+  },
+  "firestore": {
+    "/students/{studentId}": {
+      "schema": "Student",
+      "description": "Collection of student accounts"
+    },
+    "/transactions/{transactionId}": {
+      "schema": "Transaction",
+      "description": "Log of all transactions"
+    }
+  }
+}
