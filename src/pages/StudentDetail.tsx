@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
+import { useHotkeys } from 'react-hotkeys-hook';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
@@ -26,6 +27,7 @@ export default function StudentDetail() {
   const { students, transactions, handleTransaction, updateStudent, deleteStudent } = useApp();
   
   const [showModal, setShowModal] = useState<'deposit' | 'withdraw' | null>(null);
+  const modalFormRef = useRef<HTMLDivElement | null>(null);
   const [accountType, setAccountType] = useState<'savings' | 'current'>('savings');
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isEditingName, setIsEditingName] = useState(false);
@@ -513,6 +515,7 @@ export default function StudentDetail() {
         {showDeleteConfirm && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             <motion.div 
+              ref={modalFormRef}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -692,11 +695,12 @@ export default function StudentDetail() {
                 </button>
               </div>
 
-              <div className="p-6 space-y-6">
+              <form onSubmit={(e) => { e.preventDefault(); onTransaction(); }} className="p-6 space-y-6">
                 <div className="space-y-2">
                   <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase ml-1">Account Type</label>
                   <div className="grid grid-cols-2 gap-4">
                     <button 
+                      type="button"
                       onClick={() => setAccountType('savings')}
                       className={cn(
                         "py-3 rounded-xl font-bold transition-all border-2",
@@ -708,6 +712,7 @@ export default function StudentDetail() {
                       Savings
                     </button>
                     <button 
+                      type="button"
                       onClick={() => setAccountType('current')}
                       className={cn(
                         "py-3 rounded-xl font-bold transition-all border-2",
@@ -744,8 +749,8 @@ export default function StudentDetail() {
                 </div>
 
                 <button 
+                  type="submit"
                   disabled={isSubmitting || !amount}
-                  onClick={onTransaction}
                   className={cn(
                     "w-full py-4 text-white font-bold rounded-2xl shadow-lg transition-all flex items-center justify-center gap-2",
                     showModal === 'deposit' ? "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-100" : "bg-red-600 hover:bg-red-700 shadow-red-100",
@@ -760,7 +765,7 @@ export default function StudentDetail() {
                     </>
                   )}
                 </button>
-              </div>
+              </form>
             </motion.div>
           </div>
         )}

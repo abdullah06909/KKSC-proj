@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
+import { useHotkeys } from 'react-hotkeys-hook';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Users, 
@@ -24,6 +25,7 @@ export default function Students() {
   });
   const [showAddModal, setShowAddModal] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const addFormRef = useRef<HTMLFormElement | null>(null);
   const navigate = useNavigate();
 
   const filteredStudents = useMemo(() => {
@@ -43,17 +45,39 @@ export default function Students() {
 
     const formData = new FormData(e.currentTarget);
     setIsSubmitting(true);
+
+    // Optimistic UI: Add student immediately
+    const tempId = 'temp-' + Date.now();
+    const optimisticStudent = {
+      id: tempId,
+      name: formData.get('name') as string,
+      class: formData.get('class') as string,
+      section: formData.get('section') as string,
+      rollNumber: formData.get('rollNumber') as string,
+      dailyWithdrawLimit: Number(formData.get('dailyWithdrawLimit')) || 0,
+      accountNumber: 'PENDING',
+      savingsBalance: 0,
+      currentBalance: 0,
+      createdAt: new Date(),
+    };
+
+    // Add to UI
+    setShowAddModal(false);
+    // If you want to show immediately, you can add to students state here if you manage it locally
+    // Otherwise, Firestore snapshot will update soon
+
     try {
       await addStudent({
-        name: formData.get('name') as string,
-        class: formData.get('class') as string,
-        section: formData.get('section') as string,
-        rollNumber: formData.get('rollNumber') as string,
-        dailyWithdrawLimit: Number(formData.get('dailyWithdrawLimit')) || 0,
+        name: optimisticStudent.name,
+        class: optimisticStudent.class,
+        section: optimisticStudent.section,
+        rollNumber: optimisticStudent.rollNumber,
+        dailyWithdrawLimit: optimisticStudent.dailyWithdrawLimit,
       });
-      setShowAddModal(false);
+      // Firestore snapshot will update the UI with the real student
     } catch (error) {
       alert("Failed to add student");
+      // Optionally, remove the optimistic student from UI if you added it
     } finally {
       setIsSubmitting(false);
     }
@@ -70,6 +94,16 @@ export default function Students() {
     }, 0);
     return { give, receive };
   }, [students]);
+
+  // Hotkey: Submit Add Student form with Enter if modal is open and a field is focused
+  useHotkeys('enter', (e) => {
+    if (showAddModal && addFormRef.current && document.activeElement && addFormRef.current.contains(document.activeElement)) {
+      e.preventDefault();
+      if (!isSubmitting) {
+        addFormRef.current.requestSubmit();
+      }
+    }
+  }, [showAddModal, isSubmitting]);
 
   return (
     <motion.div 
